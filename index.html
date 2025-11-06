@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exam Prep Tracker (Single File)</title>
+  <style>
+:root {
+  --bg: #0b0f14;
+  --card: #121823;
+  --muted: #7e8aa6;
+  --text: #e6ebff;
+  --primary: #6aa6ff;
+  --primary-700: #3d7ef0;
+  --accent: #50e3c2;
+  --danger: #ff6b6b;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.hero { position: relative; min-height: 260px; }
+.hero__image {
+  position: absolute; inset: 0; background-size: cover; background-position: center;
+  filter: brightness(0.6);
+}
+.hero__overlay { position: relative; padding: 24px; background: linear-gradient(180deg, rgba(11,15,20,0.4), rgba(11,15,20,0.9)); }
+.app-title { margin: 0 0 8px; font-weight: 700; letter-spacing: 0.3px; }
+.hero__content { display: grid; gap: 12px; grid-template-columns: 1fr; align-items: start; }
+
+.quote { max-width: 900px; font-size: 1.05rem; color: #f1f5ff; }
+.quote #quoteAuthor { display: block; color: var(--muted); font-size: .95rem; margin-top: 4px; }
+
+.exam { display: grid; grid-auto-flow: column; gap: 12px; width: max-content; align-items: center; }
+.exam label { color: var(--muted); }
+.countdown { padding: 6px 10px; background: rgba(80,227,194,0.12); border: 1px solid rgba(80,227,194,0.28); border-radius: 8px; }
+
+.achievements { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.streak { padding: 6px 10px; background: rgba(106,166,255,0.12); border: 1px solid rgba(106,166,255,0.28); border-radius: 999px; }
+.badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { padding: 6px 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; font-size: .85rem; }
+
+main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; background: linear-gradient(180deg, rgba(11,15,20,0.95), rgba(11,15,20,0.8)); padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); backdrop-filter: blur(8px); z-index: 5; }
+.filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.totals { color: var(--muted); }
+
+.card { background: var(--card); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 16px; margin: 16px 0; }
+
+label { color: var(--muted); display: grid; gap: 6px; font-size: .9rem; }
+input, textarea, select, button { font: inherit; }
+input[type="text"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], textarea, select {
+  background: #0e141d; color: var(--text); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 10px 12px;
+}
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.grid .full { grid-column: 1 / -1; }
+
+.btn { background: #1a2230; color: var(--text); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.btn.primary { background: var(--primary); color: #061126; border: none; }
+.btn:hover { filter: brightness(1.05); }
+
+.task-list { display: grid; gap: 12px; }
+.date-group { display: grid; gap: 10px; }
+.date-header { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); padding: 8px 4px; }
+.task-card { background: var(--card); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+.task-head { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.task-title { display: flex; gap: 10px; align-items: center; }
+.task-actions { display: flex; gap: 8px; }
+.task-meta { display: flex; gap: 10px; color: var(--muted); flex-wrap: wrap; }
+.chip { padding: 4px 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; font-size: .8rem; }
+.done .task-title .title { text-decoration: line-through; color: #99a3c2; }
+
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.io { display: flex; gap: 8px; align-items: center; }
+
+.modal { min-width: 320px; background: var(--card); color: var(--text); border: none; }
+dialog { border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 0; }
+.modal__actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; }
+
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+
+@media (min-width: 900px) {
+  .hero__content { grid-template-columns: 2fr 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .exam { grid-auto-flow: row; width: 100%; }
+}
+
+/* Focus styles */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* --- Enhanced mobile responsiveness --- */
+@media (max-width: 640px) {
+  .hero { min-height: 200px; }
+  .app-title { font-size: 1.4rem; }
+  .quote { font-size: 1rem; }
+  .hero__overlay { padding: 16px; }
+
+  .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .filters { width: 100%; gap: 8px; }
+  .filters select, .filters input[type="search"] { flex: 1; min-width: 0; }
+  #totals { text-align: left; }
+
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"], input[type="search"], textarea, select, .btn {
+    min-height: 44px; /* comfortable touch targets */
+  }
+
+  .task-head { flex-direction: column; align-items: stretch; gap: 8px; }
+  .task-actions { justify-content: flex-end; }
+  .date-header { flex-direction: column; gap: 4px; }
+}
+
+@media (max-width: 380px) {
+  .app-title { font-size: 1.25rem; }
+  .quote { font-size: 0.95rem; }
+}
+  </style>
+</head>
+<body>
+  <header id="hero" class="hero">
+    <div class="hero__image" id="heroImage" aria-hidden="true"></div>
+    <div class="hero__overlay">
+      <h1 class="app-title">Exam Prep Tracker</h1>
+      <div class="hero__content">
+        <div class="quote" aria-live="polite">
+          <p id="quoteText">Loading motivation…</p>
+          <span id="quoteAuthor"></span>
+        </div>
+        <div class="exam">
+          <label for="examDateInput">Exam date</label>
+          <input type="date" id="examDateInput" />
+          <div class="countdown" id="countdown" aria-live="polite">—</div>
+          <div class="progress-ring" id="examProgressRing" role="img" aria-label="Progress to exam"></div>
+        </div>
+        <div class="achievements">
+          <div class="streak" id="streak">Streak: 0</div>
+          <div class="badges" id="badges"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar">
+      <div class="filters">
+        <label for="filter">Show</label>
+        <select id="filter">
+          <option value="today">Today</option>
+          <option value="upcoming">Upcoming</option>
+          <option value="all">All</option>
+        </select>
+        <input id="search" type="search" placeholder="Search tasks…" aria-label="Search tasks">
+        <label class="toggle">
+          <input type="checkbox" id="motivationToggle" checked>
+          <span>Show motivation</span>
+        </label>
+      </div>
+      <div id="totals" class="totals" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>Add Task</h2>
+      <form id="taskForm">
+        <div class="grid">
+          <label>Title
+            <input id="title" type="text" required maxlength="120" placeholder="e.g., Revise Algebra Ch 3">
+          </label>
+          <label>Date
+            <input id="date" type="date" required>
+          </label>
+          <label>Start
+            <input id="startTime" type="time">
+          </label>
+          <label>End
+            <input id="endTime" type="time">
+          </label>
+          <label>Planned (min)
+            <input id="plannedMinutes" type="number" min="0" step="5" placeholder="60">
+          </label>
+          <label>Worked (min)
+            <input id="workedMinutes" type="number" min="0" step="5" placeholder="0">
+          </label>
+          <label class="full">Notes
+            <textarea id="notes" rows="2" placeholder="Key topics or materials"></textarea>
+          </label>
+        </div>
+        <button type="submit" class="btn primary">Add Task</button>
+      </form>
+    </section>
+
+    <section id="taskList" class="task-list" aria-live="polite"></section>
+  </main>
+
+  <dialog id="editModal">
+    <form method="dialog" id="editForm" class="modal">
+      <h3>Edit Task</h3>
+      <div class="grid">
+        <label>Title
+          <input id="edit_title" type="text" required maxlength="120">
+        </label>
+        <label>Date
+          <input id="edit_date" type="date" required>
+        </label>
+        <label>Start
+          <input id="edit_startTime" type="time">
+        </label>
+        <label>End
+          <input id="edit_endTime" type="time">
+        </label>
+        <label>Planned (min)
+          <input id="edit_plannedMinutes" type="number" min="0" step="5">
+        </label>
+        <label>Worked (min)
+          <input id="edit_workedMinutes" type="number" min="0" step="5">
+        </label>
+        <label class="full">Notes
+          <textarea id="edit_notes" rows="2"></textarea>
+        </label>
+      </div>
+      <menu class="modal__actions">
+        <button value="cancel" class="btn">Cancel</button>
+        <button value="default" id="editSaveBtn" class="btn primary">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <footer class="footer card">
+    <div class="io">
+      <button id="exportBtn" class="btn">Export JSON</button>
+      <label class="btn">
+        Import JSON
+        <input id="importInput" type="file" accept="application/json" hidden>
+      </label>
+    </div>
+    <small>Data is stored locally in your browser.</small>
+  </footer>
+
+  <canvas id="confettiCanvas" class="confetti" aria-hidden="true"></canvas>
+
+  <script>
+(()=> {
+  const STORAGE_KEYS = {
+    tasks: 'examPrep.tasks',
+    examDate: 'examPrep.examDate',
+    ui: 'examPrep.ui',
+    motivation: 'examPrep.motivation',
+    dailyImage: 'examPrep.dailyImage'
+  };
+
+  const dom = {
+    heroImage: document.getElementById('heroImage'),
+    quoteText: document.getElementById('quoteText'),
+    quoteAuthor: document.getElementById('quoteAuthor'),
+    examDateInput: document.getElementById('examDateInput'),
+    countdown: document.getElementById('countdown'),
+    examProgressRing: document.getElementById('examProgressRing'),
+    streak: document.getElementById('streak'),
+    badges: document.getElementById('badges'),
+    filter: document.getElementById('filter'),
+    search: document.getElementById('search'),
+    motivationToggle: document.getElementById('motivationToggle'),
+    totals: document.getElementById('totals'),
+    taskForm: document.getElementById('taskForm'),
+    taskList: document.getElementById('taskList'),
+    exportBtn: document.getElementById('exportBtn'),
+    importInput: document.getElementById('importInput'),
+    editModal: document.getElementById('editModal'),
+    editForm: document.getElementById('editForm'),
+    editSaveBtn: document.getElementById('editSaveBtn'),
+    confettiCanvas: document.getElementById('confettiCanvas')
+  };
+
+  const state = {
+    tasks: [],
+    examDate: undefined,
+    ui: { filter: 'today', search: '' },
+    motivation: { streakDays: 0, lastCompletionISO: '', badges: [], show: true }
+  };
+
+  function loadState() {
+    try {
+      const tasksRaw = localStorage.getItem(STORAGE_KEYS.tasks);
+      if (tasksRaw) {
+        const arr = JSON.parse(tasksRaw);
+        if (Array.isArray(arr)) state.tasks = arr.filter(validateTask).map(coerceTask);
+      }
+      const exam = localStorage.getItem(STORAGE_KEYS.examDate);
+      if (exam) state.examDate = exam;
+      const uiRaw = localStorage.getItem(STORAGE_KEYS.ui);
+      if (uiRaw) {
+        const u = JSON.parse(uiRaw);
+        if (u && typeof u === 'object') state.ui = { filter: u.filter || 'today', search: u.search || '' };
+      }
+      const motRaw = localStorage.getItem(STORAGE_KEYS.motivation);
+      if (motRaw) {
+        const m = JSON.parse(motRaw);
+        if (m && typeof m === 'object') state.motivation = {
+          streakDays: Number(m.streakDays) || 0,
+          lastCompletionISO: typeof m.lastCompletionISO === 'string' ? m.lastCompletionISO : '',
+          badges: Array.isArray(m.badges) ? m.badges : [],
+          show: m.show !== false
+        };
+      }
+    } catch (e) { }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(state.tasks));
+    if (state.examDate) localStorage.setItem(STORAGE_KEYS.examDate, state.examDate); else localStorage.removeItem(STORAGE_KEYS.examDate);
+    localStorage.setItem(STORAGE_KEYS.ui, JSON.stringify(state.ui));
+    localStorage.setItem(STORAGE_KEYS.motivation, JSON.stringify(state.motivation));
+  }
+
+  function validateTask(t) { return t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.date === 'string'; }
+  function coerceTask(t) {
+    return { id: String(t.id), title: String(t.title), date: String(t.date), startTime: t.startTime || '', endTime: t.endTime || '', plannedMinutes: clampNonNegativeInt(t.plannedMinutes), workedMinutes: clampNonNegativeInt(t.workedMinutes), notes: t.notes ? String(t.notes) : '', done: !!t.done };
+  }
+  function clampNonNegativeInt(v) { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0; }
+  function generateId() { if (window.crypto && crypto.getRandomValues) { const buf = new Uint32Array(4); crypto.getRandomValues(buf); return [...buf].map(x => x.toString(16).padStart(8,'0')).join(''); } return String(Date.now()) + Math.random().toString(16).slice(2); }
+  function todayISO(d = new Date()) { return d.toISOString().slice(0,10); }
+  function diffDays(fromISO, toISO) { if (!fromISO || !toISO) return 0; const from = new Date(fromISO + 'T00:00:00'); const to = new Date(toISO + 'T00:00:00'); const ms = to - from; return Math.floor(ms / 86400000); }
+  function formatMinutes(n) { const h = Math.floor(n/60), m = n%60; return h>0 ? `${h}h ${m}m` : `${m}m`; }
+
+  function createTask(input) {
+    const task = coerceTask({ id: generateId(), title: input.title, date: input.date, startTime: input.startTime || '', endTime: input.endTime || '', plannedMinutes: clampNonNegativeInt(input.plannedMinutes), workedMinutes: clampNonNegativeInt(input.workedMinutes), notes: input.notes || '', done: false });
+    state.tasks.push(task); saveState(); render();
+  }
+  function readTasks() {
+    const { filter, search } = state.ui; const today = todayISO(); let list = [...state.tasks];
+    if (filter === 'today') list = list.filter(t => t.date === today);
+    if (filter === 'upcoming') list = list.filter(t => t.date >= today);
+    if (search) { const s = search.toLowerCase(); list = list.filter(t => t.title.toLowerCase().includes(s) || (t.notes && t.notes.toLowerCase().includes(s))); }
+    list.sort((a,b) => a.date.localeCompare(b.date) || Number(a.done) - Number(b.done) || a.title.localeCompare(b.title));
+    return list;
+  }
+  function updateTask(id, partial) { const idx = state.tasks.findIndex(t => t.id === id); if (idx === -1) return; state.tasks[idx] = coerceTask({ ...state.tasks[idx], ...partial }); saveState(); render(); }
+  function deleteTask(id) { state.tasks = state.tasks.filter(t => t.id !== id); saveState(); render(); }
+
+  async function fetchDailyImage() {
+    const gradients = [
+      'linear-gradient(120deg, #0f2027, #203a43, #2c5364)',
+      'linear-gradient(135deg, #1e3c72, #2a5298)',
+      'linear-gradient(135deg, #0f2027, #2c5364)',
+      'linear-gradient(135deg, #42275a, #734b6d)',
+      'linear-gradient(135deg, #2b5876, #4e4376)',
+      'linear-gradient(135deg, #283c86, #45a247)'
+    ];
+    const idx = (new Date().getFullYear()*366 + new Date().getDate()) % gradients.length;
+    return gradients[idx];
+  }
+  async function fetchQuoteOfDay() {
+    const quotes = [
+      { text: 'Small steps every day lead to big results.', author: 'Unknown' },
+      { text: 'Discipline is the bridge between goals and accomplishment.', author: 'Jim Rohn' },
+      { text: 'Focus is the art of knowing what to ignore.', author: 'James Clear' },
+      { text: 'The secret of getting ahead is getting started.', author: 'Mark Twain' },
+      { text: 'Dreams don\'t work unless you do.', author: 'John C. Maxwell' },
+      { text: 'Study the past if you would define the future.', author: 'Confucius' }
+    ];
+    const idx = (new Date().getFullYear()*366 + new Date().getDate()) % quotes.length;
+    return quotes[idx];
+  }
+  function updateStreakOnCompletion(isoDate) { const last = state.motivation.lastCompletionISO; const todayS = isoDate; if (!last) { state.motivation.streakDays = 1; } else { const d = diffDays(last, todayS); if (d === 0) {} else if (d === 1) { state.motivation.streakDays = (state.motivation.streakDays||0) + 1; } else if (d > 1) { state.motivation.streakDays = 1; } } state.motivation.lastCompletionISO = todayS; awardBadges(); saveState(); }
+  function awardBadges() { const earned = new Set(state.motivation.badges || []); const completedCount = state.tasks.filter(t => t.done).length; const worked = state.tasks.reduce((s,t)=> s + clampNonNegativeInt(t.workedMinutes), 0); if (completedCount >= 1) earned.add('first-task'); if (completedCount >= 5) earned.add('five-tasks'); if (completedCount >= 10) earned.add('ten-tasks'); if ((state.motivation.streakDays||0) >= 3) earned.add('streak-3'); if ((state.motivation.streakDays||0) >= 7) earned.add('streak-7'); if (worked >= 100) earned.add('100-worked-minutes'); if (worked >= 500) earned.add('500-worked-minutes'); state.motivation.badges = [...earned]; }
+
+  function render() { renderHero(); renderToolbar(); renderTaskGroups(); renderTotals(); }
+  async function renderHero() { if (state.motivation.show) { dom.heroImage.style.display = ''; const bg = await fetchDailyImage(); dom.heroImage.style.backgroundImage = bg.startsWith('linear-gradient') ? bg : `url('${bg}')`; } else { dom.heroImage.style.display = 'none'; } const q = await fetchQuoteOfDay(); dom.quoteText.textContent = `“${q.text}”`; dom.quoteAuthor.textContent = q.author ? `— ${q.author}` : ''; renderExamDate(); renderBadges(); }
+  function renderExamDate() { dom.examDateInput.value = state.examDate || ''; const today = todayISO(); if (state.examDate) { const days = diffDays(today, state.examDate); if (days > 0) dom.countdown.textContent = `${days} day${days===1?'':'s'} to go`; else if (days === 0) dom.countdown.textContent = 'Exam is today!'; else dom.countdown.textContent = `Exam was ${Math.abs(days)} day${Math.abs(days)===1?'':'s'} ago`; dom.examProgressRing.innerHTML = buildExamProgressRing(today, state.examDate); } else { dom.countdown.textContent = 'Set your exam date'; dom.examProgressRing.innerHTML = ''; } dom.streak.textContent = `Streak: ${state.motivation.streakDays||0}`; }
+  function buildExamProgressRing(startISO, endISO) { const start = new Date(startISO); const end = new Date(endISO); const totalDays = Math.max(1, Math.ceil((end - start) / 86400000)); const today = new Date(); const elapsed = Math.max(0, Math.min(totalDays, Math.ceil((today - start) / 86400000))); const pct = Math.round((elapsed / totalDays) * 100); const radius = 28, stroke = 6, c = 2 * Math.PI * radius; const offset = c - (pct/100) * c; return (`<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">`+`<circle cx="36" cy="36" r="${radius}" stroke="rgba(255,255,255,0.16)" stroke-width="${stroke}" fill="none" />`+`<circle cx="36" cy="36" r="${radius}" stroke="var(--accent)" stroke-width="${stroke}" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${offset}" transform="rotate(-90 36 36)"/>`+`<text x="36" y="40" fill="var(--text)" font-size="14" text-anchor="middle">${pct}%</text>`+`</svg>`); }
+  function renderBadges() { dom.badges.innerHTML = ''; for (const b of state.motivation.badges) { const el = document.createElement('span'); el.className = 'badge'; el.textContent = b.replace(/-/g,' '); dom.badges.appendChild(el); } }
+  function renderToolbar() { dom.filter.value = state.ui.filter; dom.search.value = state.ui.search; dom.motivationToggle.checked = !!state.motivation.show; }
+  function groupByDate(list) { const map = new Map(); for (const t of list) { if (!map.has(t.date)) map.set(t.date, []); map.get(t.date).push(t); } return [...map.entries()].sort((a,b)=> a[0].localeCompare(b[0])); }
+  function renderTaskGroups() { const list = readTasks(); const groups = groupByDate(list); if (!groups.length) { dom.taskList.innerHTML = `<div class="card">No tasks yet. Add your first one above.</div>`; return; } const frag = document.createDocumentFragment(); for (const [date, items] of groups) { const groupEl = document.createElement('div'); groupEl.className = 'date-group'; const planned = items.reduce((s,t)=> s + (t.plannedMinutes||0), 0); const worked = items.reduce((s,t)=> s + (t.workedMinutes||0), 0); groupEl.innerHTML = `<div class=\"date-header\"><strong>${date}</strong><span>${formatMinutes(worked)} worked / ${formatMinutes(planned)} planned</span></div>`; for (const t of items) groupEl.appendChild(renderTaskCard(t)); frag.appendChild(groupEl); } dom.taskList.innerHTML = ''; dom.taskList.appendChild(frag); }
+  function renderTaskCard(t) { const card = document.createElement('div'); card.className = 'task-card' + (t.done ? ' done' : ''); const time = (t.startTime||t.endTime) ? `${t.startTime||''}${t.endTime? '–'+t.endTime:''}` : ''; card.innerHTML = `\n      <div class=\"task-head\">\n        <div class=\"task-title\">\n          <input type=\"checkbox\" class=\"done-toggle\" ${t.done?'checked':''} aria-label=\"Mark done\">\n          <span class=\"title\">${escapeHtml(t.title)}</span>\n        </div>\n        <div class=\"task-actions\">\n          <button class=\"btn\" data-action=\"edit\">Edit</button>\n          <button class=\"btn\" data-action=\"delete\">Delete</button>\n        </div>\n      </div>\n      <div class=\"task-meta\">\n        ${time? `<span class=\"chip\">${time}</span>`: ''}\n        <span class=\"chip\">Planned ${formatMinutes(t.plannedMinutes||0)}</span>\n        <span class=\"chip\">Worked <input type=\"number\" min=\"0\" step=\"5\" value=\"${t.workedMinutes||0}\" class=\"worked-input\" aria-label=\"Worked minutes\"></span>\n      </div>\n      ${t.notes ? `<div class=\"notes\">${escapeHtml(t.notes)}</div>` : ''}\n    `; const doneToggle = card.querySelector('.done-toggle'); doneToggle.addEventListener('change', () => { const nowISO = todayISO(); updateTask(t.id, { done: doneToggle.checked }); if (doneToggle.checked) { updateStreakOnCompletion(nowISO); triggerConfetti(); } }); const workedInput = card.querySelector('.worked-input'); workedInput.addEventListener('change', () => { const minutes = clampNonNegativeInt(workedInput.value); updateTask(t.id, { workedMinutes: minutes }); }); card.querySelector('[data-action="edit"]').addEventListener('click', () => openEditModal(t.id)); card.querySelector('[data-action="delete"]').addEventListener('click', () => { if (confirm('Delete this task?')) deleteTask(t.id); }); return card; }
+  function renderTotals() { const tasks = readTasks(); const planned = tasks.reduce((s,t)=> s + (t.plannedMinutes||0), 0); const worked = tasks.reduce((s,t)=> s + (t.workedMinutes||0), 0); const done = tasks.filter(t=>t.done).length; dom.totals.textContent = `Tasks: ${tasks.length} • Done: ${done} • Worked: ${formatMinutes(worked)} / Planned: ${formatMinutes(planned)}`; }
+
+  let editingId = null; function openEditModal(id) { editingId = id; const t = state.tasks.find(x=>x.id===id); if (!t) return; document.querySelector('#edit_title').value = t.title; document.querySelector('#edit_date').value = t.date; document.querySelector('#edit_startTime').value = t.startTime||''; document.querySelector('#edit_endTime').value = t.endTime||''; document.querySelector('#edit_plannedMinutes').value = t.plannedMinutes||0; document.querySelector('#edit_workedMinutes').value = t.workedMinutes||0; document.querySelector('#edit_notes').value = t.notes||''; document.getElementById('editModal').showModal(); }
+  function saveEditModal() { if (!editingId) return; const partial = { title: document.querySelector('#edit_title').value.trim(), date: document.querySelector('#edit_date').value, startTime: document.querySelector('#edit_startTime').value, endTime: document.querySelector('#edit_endTime').value, plannedMinutes: clampNonNegativeInt(document.querySelector('#edit_plannedMinutes').value), workedMinutes: clampNonNegativeInt(document.querySelector('#edit_workedMinutes').value), notes: document.querySelector('#edit_notes').value }; if (!partial.title || !partial.date) return; updateTask(editingId, partial); document.getElementById('editModal').close(); editingId = null; }
+  function triggerConfetti() { const canvas = document.getElementById('confettiCanvas'); const ctx = canvas.getContext('2d'); const { innerWidth: w, innerHeight: h } = window; canvas.width = w; canvas.height = h; const particles = Array.from({ length: 120 }, () => ({ x: Math.random()*w, y: -10, vx: (Math.random()-0.5)*2, vy: Math.random()*3 + 2, size: Math.random()*4 + 2, color: `hsl(${Math.random()*360},85%,65%)`, life: 120 })); let frame = 0; const anim = () => { ctx.clearRect(0,0,w,h); for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.life--; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); } frame++; if (frame < 120) requestAnimationFrame(anim); else ctx.clearRect(0,0,w,h); }; anim(); }
+
+  document.getElementById('taskForm').addEventListener('submit', (e) => { e.preventDefault(); const title = document.getElementById('title').value.trim(); const date = document.getElementById('date').value; if (!title || !date) return; createTask({ title, date, startTime: document.getElementById('startTime').value, endTime: document.getElementById('endTime').value, plannedMinutes: document.getElementById('plannedMinutes').value, workedMinutes: document.getElementById('workedMinutes').value, notes: document.getElementById('notes').value }); e.target.reset(); });
+  document.getElementById('filter').addEventListener('change', () => { state.ui.filter = document.getElementById('filter').value; saveState(); render(); });
+  document.getElementById('search').addEventListener('input', () => { state.ui.search = document.getElementById('search').value; saveState(); render(); });
+  document.getElementById('motivationToggle').addEventListener('change', () => { state.motivation.show = document.getElementById('motivationToggle').checked; saveState(); renderHero(); });
+  document.getElementById('examDateInput').addEventListener('change', () => { state.examDate = document.getElementById('examDateInput').value || undefined; saveState(); renderExamDate(); });
+  document.getElementById('exportBtn').addEventListener('click', () => { const blob = new Blob([JSON.stringify({ tasks: state.tasks, examDate: state.examDate, motivation: state.motivation }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'exam-prep.json'; a.click(); URL.revokeObjectURL(a.href); });
+  document.getElementById('importInput').addEventListener('change', async () => { const input = document.getElementById('importInput'); const file = input.files[0]; if (!file) return; try { const text = await file.text(); const data = JSON.parse(text); if (data.tasks && Array.isArray(data.tasks)) state.tasks = data.tasks.filter(validateTask).map(coerceTask); if (typeof data.examDate === 'string') state.examDate = data.examDate; if (data.motivation && typeof data.motivation === 'object') state.motivation = { streakDays: clampNonNegativeInt(data.motivation.streakDays), lastCompletionISO: data.motivation.lastCompletionISO || '', badges: Array.isArray(data.motivation.badges) ? data.motivation.badges : [], show: data.motivation.show !== false }; saveState(); render(); } catch (e) { alert('Invalid JSON'); } finally { input.value = ''; } });
+  document.getElementById('editSaveBtn').addEventListener('click', (e) => { e.preventDefault(); saveEditModal(); });
+  document.getElementById('editForm').addEventListener('submit', (e) => { e.preventDefault(); saveEditModal(); });
+
+  function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  loadState(); render();
+})();
+  </script>
+</body>
+</html>
+
+
